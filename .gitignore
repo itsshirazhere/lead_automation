@@ -1,0 +1,10 @@
+.idea/
+node_modules/
+dist/
+src/web/dist/
+data/
+logs/
+exports/
+.env
+.env.local
+*.log

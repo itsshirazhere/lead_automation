@@ -1,0 +1,7 @@
+{
+  "CONNECT": "MANUAL",
+  "MESSAGE": "MANUAL",
+  "FOLLOW": "MANUAL",
+  "LIKE": "MANUAL",
+  "COMMENT": "MANUAL"
+}

@@ -1,0 +1,5 @@
+{
+  "maxActionsPerSession": 15,
+  "actionDelayMsRange": [2000, 6000],
+  "navigationDelayMsRange": [1000, 3000]
+}

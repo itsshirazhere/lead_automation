@@ -1,0 +1,29 @@
+{
+  "root": true,
+  "parser": "@typescript-eslint/parser",
+  "plugins": ["@typescript-eslint", "boundaries"],
+  "extends": ["eslint:recommended", "plugin:@typescript-eslint/recommended"],
+  "settings": {
+    "boundaries/elements": [
+      { "type": "core", "pattern": "src/core/*" },
+      { "type": "adapters", "pattern": "src/adapters/*" },
+      { "type": "server", "pattern": "src/server/*" },
+      { "type": "web", "pattern": "src/web/*" }
+    ]
+  },
+  "rules": {
+    "boundaries/element-types": [
+      "error",
+      {
+        "default": "allow",
+        "rules": [
+          {
+            "from": "core",
+            "disallow": ["adapters", "server", "web"],
+            "message": "src/core must not depend on adapters, server, or web — see docs/ARCHITECTURE.md D1."
+          }
+        ]
+      }
+    ]
+  }
+}

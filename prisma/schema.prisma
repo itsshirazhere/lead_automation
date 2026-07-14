@@ -1,0 +1,127 @@
+// Source of truth is docs/DATABASE.md — keep both in sync on every schema change.
+//
+// SQLite's Prisma connector supports neither native enums nor a Json column
+// type. "Enum" fields below are plain String columns whose allowed values are
+// defined once in src/core/entities (the TypeScript union types) — that's the
+// actual source of truth for valid values, not this file. Json fields are
+// String columns holding serialized JSON, read/written via the repository
+// layer in src/adapters/storage (never raw Prisma calls elsewhere).
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Author {
+  id         String   @id @default(cuid())
+  platform   String
+  profileUrl String   @unique
+  name       String
+  headline   String?
+  company    String?
+  raw        String? // JSON-serialized
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  posts      Post[]
+}
+
+model Post {
+  id          String    @id @default(cuid())
+  platform    String
+  sourceUrl   String    @unique
+  authorId    String
+  author      Author    @relation(fields: [authorId], references: [id])
+  text        String
+  postedAt    DateTime?
+  collectedAt DateTime?
+  raw         String? // JSON-serialized
+  createdAt   DateTime  @default(now())
+  lead        Lead?
+}
+
+model Lead {
+  id               String            @id @default(cuid())
+  postId           String            @unique
+  post             Post              @relation(fields: [postId], references: [id])
+  status           String            @default("DISCOVERED") // LeadStatus union — see src/core/entities/lead.ts
+  exportBatchId    String?
+  exportBatch      ExportBatch?      @relation(fields: [exportBatchId], references: [id])
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  evaluations      Evaluation[]
+  suggestedActions SuggestedAction[]
+  auditLogs        AuditLog[]
+
+  @@index([status])
+}
+
+model ExportBatch {
+  id            String    @id @default(cuid())
+  promptVersion String
+  status        String    @default("EXPORTED") // ExportBatchStatus union
+  exportedAt    DateTime  @default(now())
+  importedAt    DateTime?
+  leads         Lead[]
+}
+
+model Evaluation {
+  id                  String            @id @default(cuid())
+  leadId              String
+  lead                Lead              @relation(fields: [leadId], references: [id])
+  promptVersion       String
+  score               Int
+  reasoning           String
+  suggestedActionType String? // ActionType union, nullable
+  confidence          String
+  rawResponse         String // JSON-serialized
+  importedAt          DateTime          @default(now())
+  suggestedActions    SuggestedAction[]
+
+  @@index([leadId])
+}
+
+model SuggestedAction {
+  id             String     @id @default(cuid())
+  leadId         String
+  lead           Lead       @relation(fields: [leadId], references: [id])
+  evaluationId   String
+  evaluation     Evaluation @relation(fields: [evaluationId], references: [id])
+  type           String // ActionType union
+  status         String     @default("PENDING_APPROVAL") // ActionStatus union
+  policyDecision String // PolicyDecision union: AUTO | MANUAL
+  messageContent String?
+  approvedAt     DateTime?
+  executedAt     DateTime?
+  result         String? // JSON-serialized
+  createdAt      DateTime   @default(now())
+
+  @@index([status])
+  @@index([leadId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  leadId    String?
+  lead      Lead?    @relation(fields: [leadId], references: [id])
+  jobId     String?
+  eventType String
+  detail    String? // JSON-serialized: { category, message, screenshotPath }
+  createdAt DateTime @default(now())
+
+  @@index([leadId])
+  @@index([jobId])
+}
+
+model Keyword {
+  id        String   @id @default(cuid())
+  platform  String   @default("linkedin")
+  value     String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([platform, value])
+}
